@@ -1,0 +1,4 @@
+-- DUCK CITY LIVE MONITOR V2
+-- Real-time player state is held in server memory; no case/evidence tables required.
+-- This file is intentionally minimal. Existing Neon project may remain connected,
+-- but this Live Monitor build does not require Neon for live position streaming.

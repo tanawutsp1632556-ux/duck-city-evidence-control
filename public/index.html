@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DUCK CITY | Live Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#11151a;--panel2:#171c22;--line:#262d35;--gold:#d6ad52;--text:#edf0f3;--muted:#89939f;--green:#42d392;--red:#ff626d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+button,input{font:inherit}.app{min-height:100vh;display:grid;grid-template-rows:64px 1fr}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#0d1014;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:1.5px}.brandmark{width:34px;height:34px;border:1px solid #6e592c;color:var(--gold);display:grid;place-items:center;border-radius:9px;font-weight:900}
+.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;font-weight:600}
+.topright{display:flex;align-items:center;gap:12px}.livepill{display:flex;align-items:center;gap:8px;color:var(--green);font-weight:800;font-size:11px;letter-spacing:1.4px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px #42d39288}
+.serverlabel{color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px;min-height:0}
+.maincol{display:grid;grid-template-rows:auto minmax(360px,1fr) 180px;gap:14px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px}.statlabel{color:var(--muted);font-size:10px;letter-spacing:1.3px;font-weight:700}.statvalue{font-size:25px;font-weight:800;margin-top:4px}.statvalue.gold{color:var(--gold)}.statvalue.green{color:var(--green)}
+.viewpanel,.sidepanel,.eventpanel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:0}
+.panelhead{height:48px;padding:0 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:12px}.paneltitle{font-size:11px;letter-spacing:1.4px;font-weight:800}.subtle{font-size:11px;color:var(--muted)}
+#scene{width:100%;height:calc(100% - 48px);min-height:300px;position:relative;background:radial-gradient(ellipse at center,#1b242b 0,#0c1015 70%)}
+#scene canvas{display:block;width:100%;height:100%}.scenehint{position:absolute;left:14px;bottom:12px;color:#9aa5af;background:#0b0e12bb;border:1px solid #ffffff16;border-radius:7px;padding:6px 9px;font-size:10px;pointer-events:none}
+.sidepanel{display:grid;grid-template-rows:48px auto 1fr;min-height:0}.searchwrap{padding:12px;border-bottom:1px solid var(--line)}.search{width:100%;background:#0b0e12;border:1px solid var(--line);border-radius:8px;padding:10px 11px;color:var(--text);outline:none}.search:focus{border-color:#80672f}
+.playerlist{overflow:auto;padding:8px}.player{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;cursor:pointer;border:1px solid transparent}.player:hover{background:var(--panel2)}.player.selected{background:#2b2416;border-color:#705a2e}.avataricon{width:34px;height:34px;border-radius:9px;background:#252d35;display:grid;place-items:center;color:var(--gold);font-weight:800}.playerinfo{min-width:0;flex:1}.playername{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.playerid{font-size:10px;color:var(--muted)}.online{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.eventpanel{display:grid;grid-template-rows:44px 1fr}.events{overflow:auto;padding:8px 13px}.event{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #ffffff0b;font-size:11px}.event span:last-child{color:var(--muted);white-space:nowrap}
+.detail{padding:14px;border-top:1px solid var(--line);background:#0d1116}.detailtitle{font-weight:800;margin-bottom:9px}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.detailcell{background:#151a20;border-radius:8px;padding:8px}.detailcell small{display:block;color:var(--muted);font-size:9px;letter-spacing:1px}.detailcell b{font-size:12px;font-variant-numeric:tabular-nums}
+.auth{position:fixed;inset:0;background:#080a0deF;display:grid;place-items:center;z-index:10;padding:20px}.authbox{width:min(420px,100%);padding:26px;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 25px 90px #0009}.authbox h1{font-size:18px;letter-spacing:1px;margin:0 0 6px}.authbox p{color:var(--muted);font-size:12px;margin:0 0 18px}.authbox input{width:100%;padding:12px;background:#090c10;color:white;border:1px solid var(--line);border-radius:8px;outline:none}.authbox button{margin-top:12px;width:100%;border:0;border-radius:8px;background:var(--gold);color:#17130a;font-weight:900;padding:12px;cursor:pointer}.error{color:var(--red);font-size:11px;margin-top:10px;min-height:16px}
+.status{font-size:10px;color:var(--muted)}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.maincol{grid-template-rows:auto minmax(340px,55vh) 160px}.sidepanel{min-height:340px;grid-template-rows:48px auto minmax(170px,1fr)}}
+@media(max-width:560px){.app{grid-template-rows:58px 1fr}.topbar{padding:0 12px}.serverlabel{display:none}.layout{padding:9px;gap:9px}.maincol{grid-template-rows:auto minmax(310px,48vh) 155px;gap:9px}.stats{grid-template-columns:repeat(2,1fr);gap:7px}.stat{padding:10px}.statvalue{font-size:21px}.brand{font-size:12px}.brand small{font-size:8px}.topright{gap:7px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="brandmark">DC</div><div>DUCK CITY<small>LIVE MONITOR</small></div></div>
+  <div class="topright"><span class="serverlabel" id="serverTime">SERVER TIME --:--:--</span><span class="livepill"><i class="dot"></i><span id="liveState">CONNECTING</span></span></div>
+</header>
+<div class="layout">
+  <main class="maincol">
+    <section class="stats">
+      <div class="stat"><div class="statlabel">ONLINE PLAYERS</div><div class="statvalue gold" id="onlineCount">0</div></div>
+      <div class="stat"><div class="statlabel">SELECTED PLAYER</div><div class="statvalue" id="selectedName" style="font-size:17px;margin-top:10px">NONE</div></div>
+      <div class="stat"><div class="statlabel">LIVE UPDATES</div><div class="statvalue green" id="updateCount">0</div></div>
+      <div class="stat"><div class="statlabel">CONNECTION</div><div class="statvalue" id="connectionStat" style="font-size:17px;margin-top:10px">WAITING</div></div>
+    </section>
+    <section class="viewpanel">
+      <div class="panelhead"><span class="paneltitle">3D WORLD / LIVE PLAYER POSITIONS</span><span class="subtle" id="worldCount">0 PLAYERS TRACKED</span></div>
+      <div id="scene"><div class="scenehint">LIVE SERVER DATA · DRAG TO ORBIT · SCROLL TO ZOOM</div></div>
+    </section>
+    <section class="eventpanel">
+      <div class="panelhead"><span class="paneltitle">LIVE ACTIVITY</span><span class="subtle">LATEST SERVER UPDATES</span></div>
+      <div class="events" id="events"><div class="subtle">Waiting for Roblox server data...</div></div>
+    </section>
+  </main>
+  <aside class="sidepanel">
+    <div class="panelhead"><span class="paneltitle">PLAYERS</span><span class="subtle" id="playerCountLabel">0 ONLINE</span></div>
+    <div class="searchwrap"><input class="search" id="search" placeholder="Search player name or ID..."></div>
+    <div class="playerlist" id="playerList"><div class="subtle" style="padding:12px">Waiting for players...</div></div>
+    <div class="detail">
+      <div class="detailtitle" id="detailName">No player selected</div>
+      <div class="detailgrid">
+        <div class="detailcell"><small>POSITION X</small><b id="px">--</b></div>
+        <div class="detailcell"><small>POSITION Y</small><b id="py">--</b></div>
+        <div class="detailcell"><small>POSITION Z</small><b id="pz">--</b></div>
+        <div class="detailcell"><small>SPEED</small><b id="speed">--</b></div>
+        <div class="detailcell"><small>HEALTH</small><b id="health">--</b></div>
+        <div class="detailcell"><small>TEAM</small><b id="team">--</b></div>
+      </div>
+    </div>
+  </aside>
+</div>
+</div>
+<div class="auth" id="auth">
+  <div class="authbox">
+    <h1>DUCK CITY / ADMIN ACCESS</h1>
+    <p>Enter the ADMIN_TOKEN configured in your Render environment.</p>
+    <input id="tokenInput" type="password" placeholder="Admin token" autocomplete="current-password">
+    <button id="loginBtn">CONNECT TO LIVE MONITOR</button>
+    <div class="error" id="authError"></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem("dc_admin_token") || "";
+let ws = null, players = new Map(), selectedId = null, updateCount = 0;
+let scene, camera, renderer, controls = {drag:false,x:0,y:0,rot:0.8,tilt:0.95,dist:95};
+const meshes = new Map(), events = [];
+
+function authHeaders(){return {"Authorization":"Bearer "+token,"Content-Type":"application/json"}}
+async function api(url,options={}) {
+  const r = await fetch(url,{...options,headers:{...authHeaders(),...(options.headers||{})}});
+  if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || `HTTP ${r.status}`);
+  return r.json();
+}
+function logEvent(text) {
+  events.unshift({text,time:new Date().toLocaleTimeString()});
+  events.splice(30);
+  $("events").innerHTML = events.map(e=>`<div class="event"><span>${escapeHtml(e.text)}</span><span>${e.time}</span></div>`).join("");
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function setConnection(ok,label) {
+  $("liveState").textContent=label;
+  $("connectionStat").textContent=ok?"LIVE":"OFFLINE";
+  $("connectionStat").style.color=ok?"var(--green)":"var(--red)";
+  $("liveState").style.color=ok?"var(--green)":"var(--red)";
+}
+async function login(value) {
+  token=value.trim();
+  try {
+    await api("/api/live/players");
+    sessionStorage.setItem("dc_admin_token",token);
+    $("auth").style.display="none";
+    await connectLive();
+  } catch(e) {$("authError").textContent="Access failed: "+e.message}
+}
+$("loginBtn").onclick=()=>login($("tokenInput").value);
+$("tokenInput").addEventListener("keydown",e=>{if(e.key==="Enter")login($("tokenInput").value)});
+if(token){login(token)}
+
+async function connectLive() {
+  try {
+    const initial=await api("/api/live/players");
+    applySnapshot(initial.players||[]);
+    const {ticket}=await api("/api/live/ticket",{method:"POST",body:"{}"});
+    const scheme=location.protocol==="https:"?"wss:":"ws:";
+    ws=new WebSocket(`${scheme}//${location.host}/ws?ticket=${encodeURIComponent(ticket)}`);
+    ws.onopen=()=>setConnection(true,"LIVE");
+    ws.onmessage=e=>{
+      let msg;try{msg=JSON.parse(e.data)}catch{return}
+      if(msg.type==="snapshot")applySnapshot(msg.players||[]);
+      if(msg.type==="players:update") {
+        for(const p of msg.players||[]) {
+          const old=players.get(Number(p.userId));
+          players.set(Number(p.userId),p);
+          if(!old)logEvent(`${p.username} joined live tracking`);
+          updateCount++;
+        }
+        renderUI();
+      }
+      if(msg.type==="players:left" || msg.type==="players:expired") {
+        const ids=msg.type==="players:left"?[msg.userId]:msg.userIds;
+        for(const id of ids||[]) {
+          const p=players.get(Number(id));
+          if(p)logEvent(`${p.username} left / timed out`);
+          players.delete(Number(id));removeMesh(Number(id));
+          if(selectedId===Number(id))selectedId=null;
+        }
+        renderUI();
+      }
+    };
+    ws.onclose=()=>{setConnection(false,"RECONNECTING");setTimeout(connectLive,2500)};
+    ws.onerror=()=>setConnection(false,"DISCONNECTED");
+  } catch(e) {setConnection(false,"API ERROR");logEvent("Connection error: "+e.message);setTimeout(connectLive,4000)}
+}
+function applySnapshot(list) {
+  players.clear();
+  for(const p of list)players.set(Number(p.userId),p);
+  renderUI();
+}
+function renderUI() {
+  const arr=[...players.values()];
+  $("onlineCount").textContent=arr.length;
+  $("playerCountLabel").textContent=arr.length+" ONLINE";
+  $("worldCount").textContent=arr.length+" PLAYERS TRACKED";
+  $("updateCount").textContent=updateCount;
+  const q=$("search").value.toLowerCase();
+  const shown=arr.filter(p=>p.username.toLowerCase().includes(q)||String(p.userId).includes(q));
+  $("playerList").innerHTML=shown.length?shown.map(p=>`
+    <div class="player ${selectedId===Number(p.userId)?"selected":""}" data-id="${p.userId}">
+      <div class="avataricon">${escapeHtml((p.displayName||p.username).slice(0,1).toUpperCase())}</div>
+      <div class="playerinfo"><div class="playername">${escapeHtml(p.displayName||p.username)}</div><div class="playerid">ID ${p.userId} · ${escapeHtml(p.team||"No team")}</div></div><i class="online"></i>
+    </div>`).join(""):`<div class="subtle" style="padding:12px">No matching players</div>`;
+  document.querySelectorAll(".player[data-id]").forEach(el=>el.onclick=()=>selectPlayer(Number(el.dataset.id)));
+  if(selectedId!==null && players.has(selectedId)) updateDetails(players.get(selectedId));
+  else if(arr.length) selectPlayer(arr[0].userId);
+  else {selectedId=null;$("selectedName").textContent="NONE";$("detailName").textContent="No player selected";["px","py","pz","speed","health","team"].forEach(id=>$(id).textContent="--")}
+}
+$("search").addEventListener("input",renderUI);
+function selectPlayer(id){selectedId=id;const p=players.get(id);if(!p)return;updateDetails(p);renderUI()}
+function updateDetails(p){
+  $("selectedName").textContent=(p.displayName||p.username).toUpperCase().slice(0,16);
+  $("detailName").textContent=(p.displayName||p.username)+" · "+p.userId;
+  $("px").textContent=Number(p.position.x).toFixed(1);
+  $("py").textContent=Number(p.position.y).toFixed(1);
+  $("pz").textContent=Number(p.position.z).toFixed(1);
+  $("speed").textContent=Number(p.speed||0).toFixed(1)+" studs/s";
+  $("health").textContent=p.health==null?"--":`${Math.round(p.health)} / ${Math.round(p.maxHealth||100)}`;
+  $("team").textContent=p.team||"None";
+}
+
+// Lightweight 3D world made from server position data. Characters are stylized proxies,
+// not exact Roblox avatar meshes or a capture of the player's screen.
+function init3D(){
+  const host=$("scene");
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1217);
+  camera=new THREE.PerspectiveCamera(48,1,0.1,2000);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  host.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xcbd8e8,0x30343b,2));
+  const key=new THREE.DirectionalLight(0xffe3ad,2.2);key.position.set(40,80,30);scene.add(key);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0x151c22,roughness:1}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=-0.08;scene.add(floor);
+  const grid=new THREE.GridHelper(1000,100,0x39434a,0x242d34);grid.position.y=0;scene.add(grid);
+  const origin=new THREE.AxesHelper(8);scene.add(origin);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.2,1.27,64),new THREE.MeshBasicMaterial({color:0xb68b3e,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=.02;ring.name="originRing";scene.add(ring);
+  resize();window.addEventListener("resize",resize);
+  const canvas=renderer.domElement;
+  canvas.addEventListener("pointerdown",e=>{controls.drag=true;controls.x=e.clientX;controls.y=e.clientY;canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener("pointerup",()=>controls.drag=false);
+  canvas.addEventListener("pointermove",e=>{if(!controls.drag)return;controls.rot-=(e.clientX-controls.x)*.006;controls.tilt=Math.max(.25,Math.min(1.4,controls.tilt+(e.clientY-controls.y)*.004));controls.x=e.clientX;controls.y=e.clientY});
+  canvas.addEventListener("wheel",e=>{controls.dist=Math.max(12,Math.min(350,controls.dist+e.deltaY*.08))},{passive:true});
+  animate();
+}
+function resize(){if(!renderer)return;const host=$("scene");const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix()}
+function makeAvatar(id,p){
+  const g=new THREE.Group();
+  const hue=(id*0.61803398875)%1;
+  const color=new THREE.Color().setHSL(hue,.48,.52);
+  const mat=new THREE.MeshStandardMaterial({color,roughness:.8});
+  const dark=new THREE.MeshStandardMaterial({color:0x20262c,roughness:.9});
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.65,.9,4,8),mat);body.position.y=1.45;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),new THREE.MeshStandardMaterial({color:0xe0b994}));head.position.y=2.55;g.add(head);
+  const legGeo=new THREE.CapsuleGeometry(.2,.72,3,6);
+  for(const x of [-.25,.25]){const leg=new THREE.Mesh(legGeo,dark);leg.position.set(x,.55,0);g.add(leg)}
+  const nameCanvas=document.createElement("canvas");nameCanvas.width=512;nameCanvas.height=96;
+  const ctx=nameCanvas.getContext("2d");ctx.fillStyle="#080b0dcc";ctx.fillRect(8,8,496,80);
+  ctx.strokeStyle="#c9a24d";ctx.lineWidth=4;ctx.strokeRect(8,8,496,80);
+  ctx.font="bold 38px Arial";ctx.textAlign="center";ctx.fillStyle="#ffffff";ctx.fillText((p.displayName||p.username).slice(0,22),256,59);
+  const tex=new THREE.CanvasTexture(nameCanvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sprite.position.y=3.65;sprite.scale.set(5.5,1.05,1);g.add(sprite);
+  const marker=new THREE.Mesh(new THREE.RingGeometry(.85,1.0,32),new THREE.MeshBasicMaterial({color:0x43d392,side:THREE.DoubleSide}));
+  marker.rotation.x=-Math.PI/2;marker.position.y=.05;g.add(marker);
+  g.userData={body,mat,tex};scene.add(g);meshes.set(id,g);return g;
+}
+function removeMesh(id){const g=meshes.get(id);if(!g)return;scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});meshes.delete(id)}
+function updateMeshes(){
+  for(const [id,p] of players){
+    let g=meshes.get(id);if(!g)g=makeAvatar(id,p);
+    g.position.set(p.position.x,p.position.y,p.position.z);
+    g.rotation.y=p.rotation.y||0;
+    const selected=id===selectedId;g.scale.setScalar(selected?1.12:1);
+    const marker=g.children[g.children.length-1];if(marker)marker.material.color.set(selected?0xe0b34f:0x43d392);
+  }
+  for(const id of [...meshes.keys()])if(!players.has(id))removeMesh(id);
+}
+function animate(){
+  requestAnimationFrame(animate);
+  if(!renderer)return;
+  updateMeshes();
+  if(selectedId!==null && players.has(selectedId)){
+    const p=players.get(selectedId).position;
+    const target=new THREE.Vector3(p.x,p.y,p.z);
+    const offset=new THREE.Vector3(Math.sin(controls.rot)*controls.dist,controls.dist*controls.tilt,Math.cos(controls.rot)*controls.dist);
+    camera.position.copy(target).add(offset);camera.lookAt(target);
+  }else{
+    camera.position.set(Math.sin(controls.rot)*controls.dist,controls.dist*.85,Math.cos(controls.rot)*controls.dist);
+    camera.lookAt(0,0,0);
+  }
+  renderer.render(scene,camera);
+}
+init3D();
+setInterval(()=>{$("serverTime").textContent="SERVER TIME "+new Date().toLocaleTimeString()},1000);
+})();
+</script>
+</body>
+</html>
